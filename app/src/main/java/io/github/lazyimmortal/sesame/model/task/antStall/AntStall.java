@@ -98,6 +98,7 @@ public class AntStall extends ModelTask {
     @Override
     public ModelFields getFields() {
         ModelFields modelFields = new ModelFields();
+        modelFields.addField(new BooleanModelField(MessageUtil.AUTO_BLACKLIST_ON_RISK_FIELD, MessageUtil.AUTO_BLACKLIST_ON_RISK_NAME, false));
         modelFields.addField(openShopType = new ChoiceModelField("openShopType", "摆摊 | 动作", OpenShopType.NONE, OpenShopType.nickNames));
         modelFields.addField(openShopList = new SelectModelField("openShopList", "摆摊 | 好友列表", new LinkedHashSet<>(), AlipayUser::getList));
         modelFields.addField(closeShop = new BooleanModelField("closeShop", "收摊 | 开启", false));

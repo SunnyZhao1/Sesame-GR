@@ -75,6 +75,7 @@ public class AntOcean extends ModelTask {
     @Override
     public ModelFields getFields() {
         ModelFields modelFields = new ModelFields();
+        modelFields.addField(new BooleanModelField(MessageUtil.AUTO_BLACKLIST_ON_RISK_FIELD, MessageUtil.AUTO_BLACKLIST_ON_RISK_NAME, false));
         modelFields.addField(queryTaskList = new BooleanModelField("queryTaskList", "海洋任务", false));
         modelFields.addField(AutoAntOceanAntiepTaskList = new BooleanModelField("AutoAntOceanAntiepTaskList", "海洋任务 | 自动黑白名单", true));
         modelFields.addField(AntOceanAntiepTaskList = new SelectModelField("AntOceanAntiepTaskList", "海洋任务 | 黑名单列表", new LinkedHashSet<>(), AlipayAntOceanAntiepTaskList::getList));
@@ -884,6 +885,9 @@ public class AntOcean extends ModelTask {
                 String taskType = jo.getString("taskType");
                 JSONObject bizInfo = new JSONObject(jo.getString("bizInfo"));
                 String taskTitle = bizInfo.optString("taskTitle");
+                if (AntOceanAntiepTaskList.getValue().contains(taskTitle)) {
+                    continue;
+                }
                 if (TaskStatus.RECEIVED.name().equals(taskStatus)) {
                     continue;
                 }
@@ -906,7 +910,7 @@ public class AntOcean extends ModelTask {
             JSONObject jo = new JSONObject(AntOceanRpcCall.receiveTaskAward(sceneCode, taskType));
             TimeUtil.sleep(500);
             //检查并标记黑名单任务
-            //MessageUtil.checkResultCodeAndMarkTaskBlackList("AntOceanAntiepTaskList", taskTitle, jo);
+            MessageUtil.checkRiskAndMarkTaskBlackList("AntOceanAntiepTaskList", taskTitle, jo);
             if (MessageUtil.checkSuccess(TAG, jo)) {
                 String awardCount = jo.optString("incAwardCount");
                 Log.forest("海洋任务🎖️领取[" + taskTitle + "]奖励#获得[" + awardCount + "块拼图]");

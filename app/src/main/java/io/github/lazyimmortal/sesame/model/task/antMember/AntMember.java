@@ -69,6 +69,7 @@ public class AntMember extends ModelTask {
     @Override
     public ModelFields getFields() {
         ModelFields modelFields = new ModelFields();
+        modelFields.addField(new BooleanModelField(MessageUtil.AUTO_BLACKLIST_ON_RISK_FIELD, MessageUtil.AUTO_BLACKLIST_ON_RISK_NAME, false));
         modelFields.addField(AntMemberTask = new BooleanModelField("AntMemberTask", "会员任务", false));
         modelFields.addField(AutoAntMemberTaskList = new BooleanModelField("AutoAntMemberTaskList", "会员任务 | 自动黑白名单", true));
         modelFields.addField(AntMemberTaskList = new SelectModelField("AntMemberTaskList", "会员任务 | 黑名单列表", new LinkedHashSet<>(), AlipayAntMemberTaskList::getList));
@@ -636,6 +637,7 @@ public class AntMember extends ModelTask {
             String targetBusiness = taskConfigInfo.getJSONArray("targetBusiness").getString(0);
             for (int i = left; i <= right; i++) {
                 JSONObject jo = new JSONObject(AntMemberRpcCall.applyTask(name, id));
+                MessageUtil.checkRiskAndMarkTaskBlackList("AntMemberTaskList", name, jo);
                 TimeUtil.sleep(300);
                 if (!MessageUtil.checkResultCode(TAG, jo)) {
                     continue;
@@ -652,6 +654,7 @@ public class AntMember extends ModelTask {
                     bizSubType = targetBusinessArray[0];
                 }
                 jo = new JSONObject(AntMemberRpcCall.executeTask(bizParam, bizSubType));
+                MessageUtil.checkRiskAndMarkTaskBlackList("AntMemberTaskList", name, jo);
                 TimeUtil.sleep(300);
                 if (!MessageUtil.checkResultCode(TAG, jo)) {
                     continue;

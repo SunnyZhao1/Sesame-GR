@@ -24,9 +24,15 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import io.github.lazyimmortal.sesame.R;
@@ -37,6 +43,7 @@ import io.github.lazyimmortal.sesame.data.modelFieldExt.common.SelectModelFieldF
 import io.github.lazyimmortal.sesame.entity.FriendWatch;
 import io.github.lazyimmortal.sesame.entity.UserEntity;
 import io.github.lazyimmortal.sesame.util.FileUtil;
+import io.github.lazyimmortal.sesame.util.ConfigBundleUtil;
 import io.github.lazyimmortal.sesame.util.LanguageUtil;
 import io.github.lazyimmortal.sesame.util.LibraryUtil;
 import io.github.lazyimmortal.sesame.util.Log;
@@ -47,6 +54,8 @@ import io.github.lazyimmortal.sesame.util.ToastUtil;
 import io.github.lazyimmortal.sesame.util.idMap.UserIdMap;
 
 public class MainActivity extends BaseActivity {
+    private static final int EXPORT_ALL_CONFIG_REQUEST_CODE = 101;
+    private static final int IMPORT_ALL_CONFIG_REQUEST_CODE = 102;
     
     private final Handler handler = new Handler(Looper.getMainLooper());
     
@@ -268,6 +277,9 @@ public class MainActivity extends BaseActivity {
         menu.add(0, 10, 10, R.string.hide_the_application_icon).setCheckable(true).setChecked(state > PackageManager.COMPONENT_ENABLED_STATE_ENABLED);
         menu.add(0, 11, 11, R.string.language_simplified_chinese).setCheckable(true).setChecked(AppConfig.INSTANCE.getLanguageSimplifiedChinese());
         menu.add(0, 12, 12, R.string.settings);
+        menu.add(0, 13, 13, R.string.permission_center);
+        menu.add(0, 14, 14, R.string.export_all_config);
+        menu.add(0, 15, 15, R.string.import_all_config);
         return super.onCreateOptionsMenu(menu);
     }
     
@@ -362,8 +374,129 @@ public class MainActivity extends BaseActivity {
             case 12:
                 selectSettingUid();
                 break;
+
+            case 13:
+                showPermissionCenter();
+                break;
+
+            case 14:
+                Intent exportIntent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                exportIntent.addCategory(Intent.CATEGORY_OPENABLE);
+                exportIntent.setType("application/zip");
+                String date = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.getDefault()).format(new Date());
+                exportIntent.putExtra(Intent.EXTRA_TITLE, "Sesame-all-config-" + date + ".zip");
+                startActivityForResult(exportIntent, EXPORT_ALL_CONFIG_REQUEST_CODE);
+                break;
+
+            case 15:
+                Intent importIntent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                importIntent.addCategory(Intent.CATEGORY_OPENABLE);
+                importIntent.setType("application/zip");
+                startActivityForResult(importIntent, IMPORT_ALL_CONFIG_REQUEST_CODE);
+                break;
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+            return;
+        }
+        Uri uri = data.getData();
+        if (requestCode == EXPORT_ALL_CONFIG_REQUEST_CODE) {
+            exportAllConfig(uri);
+        } else if (requestCode == IMPORT_ALL_CONFIG_REQUEST_CODE) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.import_all_config)
+                    .setMessage(R.string.import_all_config_warning)
+                    .setPositiveButton(R.string.ok, (dialog, which) -> importAllConfig(uri))
+                    .setNegativeButton(R.string.cancel, null)
+                    .show();
+        }
+    }
+
+    private void exportAllConfig(Uri uri) {
+        new Thread(() -> {
+            try {
+                OutputStream output = getContentResolver().openOutputStream(uri);
+                if (output == null) {
+                    throw new IOException("无法打开导出文件");
+                }
+                ConfigBundleUtil.exportAll(output);
+                handler.post(() -> ToastUtil.show(this, getString(R.string.export_all_config_success)));
+            } catch (Exception e) {
+                Log.printStackTrace(e);
+                handler.post(() -> ToastUtil.show(this, getString(R.string.export_all_config_failed)));
+            }
+        }, "Sesame-Config-Export").start();
+    }
+
+    private void importAllConfig(Uri uri) {
+        new Thread(() -> {
+            try {
+                InputStream input = getContentResolver().openInputStream(uri);
+                if (input == null) {
+                    throw new IOException("无法打开导入文件");
+                }
+                ConfigBundleUtil.importAll(this, input);
+                AppConfig.load();
+                sendBroadcast(new Intent("com.eg.android.AlipayGphone.sesame.restart"));
+                handler.post(() -> {
+                    ToastUtil.show(this, getString(R.string.import_all_config_success));
+                    recreate();
+                });
+            } catch (Exception e) {
+                Log.printStackTrace(e);
+                handler.post(() -> ToastUtil.show(this, getString(R.string.import_all_config_failed)));
+            }
+        }, "Sesame-Config-Import").start();
+    }
+
+    private void showPermissionCenter() {
+        String[] permissions = {
+                getString(R.string.module_storage_permission),
+                getString(R.string.module_alarm_permission),
+                getString(R.string.alipay_storage_permission),
+                getString(R.string.alipay_alarm_permission)
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.permission_center)
+                .setItems(permissions, (dialog, which) -> requestPermission(which))
+                .setNegativeButton(R.string.close, null)
+                .show();
+    }
+
+    private void requestPermission(int permissionIndex) {
+        switch (permissionIndex) {
+            case 0:
+                if (PermissionUtil.checkOrRequestFilePermissions(this)) {
+                    ToastUtil.show(this, getString(R.string.permission_already_granted));
+                }
+                break;
+            case 1:
+                if (PermissionUtil.checkOrRequestAlarmPermissions(this)) {
+                    ToastUtil.show(this, getString(R.string.permission_already_granted));
+                }
+                break;
+            case 2:
+                requestAlipayPermission(PermissionUtil.PERMISSION_TYPE_STORAGE);
+                break;
+            case 3:
+                requestAlipayPermission(PermissionUtil.PERMISSION_TYPE_ALARM);
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void requestAlipayPermission(String permissionType) {
+        Intent intent = new Intent(PermissionUtil.ACTION_REQUEST_ALIPAY_PERMISSION);
+        intent.setPackage("com.eg.android.AlipayGphone");
+        intent.putExtra(PermissionUtil.EXTRA_PERMISSION_TYPE, permissionType);
+        sendBroadcast(intent);
+        ToastUtil.show(this, getString(R.string.alipay_permission_request_sent));
     }
     
     private void selectSettingUid() {

@@ -10,7 +10,11 @@ import java.nio.channels.FileChannel;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 public class FileUtil {
@@ -182,10 +186,18 @@ public class FileUtil {
         
         // 5. 执行备份（覆盖目标文件）
         try {
+            boolean success;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 Files.copy(originalFile.toPath(), targetFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                success = true;
+            } else {
+                success = copyTo(originalFile, targetFile);
             }
-            Log.record("备份成功🔄配置覆盖滚动" + BACKUP_MAX_COUNT + "次循环#用户:" + (StringUtil.isEmpty(userId) ? "default" : getShowName(getShowName(userId))) + "#备份文件:" + getBackupDirectoryFile().getPath() + "/" + targetFile.getName());
+            if (success) {
+                Log.record("备份成功🔄配置覆盖滚动" + BACKUP_MAX_COUNT + "次循环#用户:" + (StringUtil.isEmpty(userId) ? "default" : getShowName(getShowName(userId))) + "#备份文件:" + getBackupDirectoryFile().getPath() + "/" + targetFile.getName());
+            } else {
+                Log.error("备份失败|用户: " + (StringUtil.isEmpty(userId) ? "default" : userId) + "|原因: 文件复制失败");
+            }
         } catch (IOException e) {
             Log.printStackTrace(FileUtil.class.getSimpleName(), e);
             Log.error("备份失败|用户: " + (StringUtil.isEmpty(userId) ? "default" : userId) + "|原因: " + e.getMessage());
@@ -198,26 +210,20 @@ public class FileUtil {
      * @return 最新的备份文件
      */
     public static File findLatestBackupFile(String userId) {
+        List<File> backupFiles = findBackupFilesNewestFirst(userId);
+        return backupFiles.isEmpty() ? null : backupFiles.get(0);
+    }
+
+    public static List<File> findBackupFilesNewestFirst(String userId) {
         String safeUserId = StringUtil.isEmpty(userId) ? "default" : userId;
         File backupDir = getBackupDirectoryFile();
-        int maxCount = getBackupMaxCountFromConfig();
-        
-        File latestFile = null;
-        long latestTime = 0;
-        
-        for (int i = 0; i < maxCount; i++) {
-            String suffix = getBackupSuffix(i);
-            File file = new File(backupDir, BACKUP_FILE_PREFIX + safeUserId + "_" + suffix + BACKUP_FILE_EXT);
-            if (file.exists()) {
-                long fileTime = file.lastModified();
-                if (fileTime > latestTime) {
-                    latestTime = fileTime;
-                    latestFile = file;
-                }
-            }
+        File[] files = backupDir.listFiles((dir, name) ->
+                name.startsWith(BACKUP_FILE_PREFIX + safeUserId + "_") && name.endsWith(BACKUP_FILE_EXT));
+        if (files == null || files.length == 0) {
+            return new ArrayList<>();
         }
-        
-        return latestFile;
+        Arrays.sort(files, Comparator.comparingLong(File::lastModified).reversed());
+        return new ArrayList<>(Arrays.asList(files));
     }
     
     @SuppressWarnings("deprecation")
@@ -840,7 +846,7 @@ public class FileUtil {
         return result.toString();
     }
     
-    public static boolean write2File(String s, File f) {
+    public static synchronized boolean write2File(String s, File f) {
         if (f.exists()) {
             if (!f.canWrite()) {
                 Toast.show(f.getAbsoluteFile() + "没有写入权限！", true);
@@ -854,19 +860,32 @@ public class FileUtil {
         else {
             f.getParentFile().mkdirs();
         }
-        boolean success = false;
+        File tempFile = new File(f.getParentFile(), f.getName() + ".tmp");
         FileWriter fw = null;
         try {
-            fw = new FileWriter(f);
+            fw = new FileWriter(tempFile);
             fw.write(s);
             fw.flush();
-            success = true;
+            close(fw);
+            fw = null;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Files.move(tempFile.toPath(), f.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                return true;
+            }
+            if (tempFile.renameTo(f)) {
+                return true;
+            }
+            Log.error("原子替换文件失败: " + f.getAbsolutePath());
         }
         catch (Throwable t) {
             Log.printStackTrace(TAG, t);
+        } finally {
+            close(fw);
+            if (tempFile.exists() && !tempFile.delete()) {
+                Log.i(TAG, "临时文件清理失败: " + tempFile.getAbsolutePath());
+            }
         }
-        close(fw);
-        return success;
+        return false;
     }
     
     public static boolean append2File(String s, File f) {

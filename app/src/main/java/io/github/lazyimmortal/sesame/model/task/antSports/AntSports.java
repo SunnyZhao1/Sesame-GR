@@ -109,6 +109,7 @@ public class AntSports extends ModelTask {
     @Override
     public ModelFields getFields() {
         ModelFields modelFields = new ModelFields();
+        modelFields.addField(new BooleanModelField(MessageUtil.AUTO_BLACKLIST_ON_RISK_FIELD, MessageUtil.AUTO_BLACKLIST_ON_RISK_NAME, false));
         modelFields.addField(walk = new BooleanModelField("walk", "行走路线 | 开启", false));
         // modelFields.addField(PathThemeMapList = new SelectModelField("PathThemeMapList", "行走路线 | 路线主题", new LinkedHashSet<>(), WalkPathThemeMapList::getList, "请选择要行走的主题，选择多条则随机走其中一个主题下的路线"));
         // 确保 nickNames 和 values 已初始化

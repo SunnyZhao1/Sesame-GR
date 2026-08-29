@@ -38,4 +38,18 @@
     <string name="view_record_file">全部记录</string>
     <string name="extensions">扩展功能</string>
     <string name="settings">设  置</string>
+    <string name="permission_center">权限申请</string>
+    <string name="module_storage_permission">插件存储权限</string>
+    <string name="module_alarm_permission">插件闹钟与提醒权限</string>
+    <string name="alipay_storage_permission">支付宝存储权限</string>
+    <string name="alipay_alarm_permission">支付宝闹钟与提醒权限</string>
+    <string name="permission_already_granted">已经获得该权限，无需重复申请</string>
+    <string name="alipay_permission_request_sent">已发送申请，请保持支付宝运行</string>
+    <string name="export_all_config">导出全部配置</string>
+    <string name="import_all_config">导入全部配置</string>
+    <string name="import_all_config_warning">导入文件将覆盖同名配置，程序会先自动备份当前全部配置。是否继续？</string>
+    <string name="export_all_config_success">全部配置导出成功</string>
+    <string name="export_all_config_failed">全部配置导出失败</string>
+    <string name="import_all_config_success">全部配置导入成功并已重新加载</string>
+    <string name="import_all_config_failed">导入失败，可在备份目录中使用导入前备份恢复</string>
 </resources>

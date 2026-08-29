@@ -1116,6 +1116,18 @@ public class ApplicationHook implements IXposedHookLoadPackage {
                             Log.printStackTrace(TAG, th);
                         }
                         break;
+                    case PermissionUtil.ACTION_REQUEST_ALIPAY_PERMISSION:
+                        String permissionType = intent.getStringExtra(PermissionUtil.EXTRA_PERMISSION_TYPE);
+                        if (PermissionUtil.PERMISSION_TYPE_STORAGE.equals(permissionType)) {
+                            if (PermissionUtil.checkOrRequestFilePermissions(context)) {
+                                android.widget.Toast.makeText(context, "支付宝已获得存储权限", android.widget.Toast.LENGTH_SHORT).show();
+                            }
+                        } else if (PermissionUtil.PERMISSION_TYPE_ALARM.equals(permissionType)) {
+                            if (PermissionUtil.checkOrRequestAlarmPermissions(context)) {
+                                android.widget.Toast.makeText(context, "支付宝已获得闹钟与提醒权限", android.widget.Toast.LENGTH_SHORT).show();
+                            }
+                        }
+                        break;
                     case "com.eg.android.AlipayGphone.sesame.rpctest":
                         try {
                             String method = intent.getStringExtra("method");
@@ -1153,6 +1165,7 @@ public class ApplicationHook implements IXposedHookLoadPackage {
             intentFilter.addAction("com.eg.android.AlipayGphone.sesame.reLogin");
             intentFilter.addAction("com.eg.android.AlipayGphone.sesame.status");
             intentFilter.addAction("com.eg.android.AlipayGphone.sesame.rpctest");
+            intentFilter.addAction(PermissionUtil.ACTION_REQUEST_ALIPAY_PERMISSION);
 
             broadcastReceiver = new AlipayBroadcastReceiver();
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

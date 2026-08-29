@@ -9,8 +9,11 @@ import io.github.lazyimmortal.sesame.util.*;
 import io.github.lazyimmortal.sesame.util.idMap.UserIdMap;
 
 import java.io.File;
+import java.text.SimpleDateFormat;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -133,7 +136,7 @@ public class ConfigV2 {
         return true;
     }
 
-    public static Boolean save(String userId, Boolean force) {
+    public static synchronized Boolean save(String userId, Boolean force) {
         if (!force) {
             if (!isModify(userId)) {
                 return true;
@@ -142,7 +145,6 @@ public class ConfigV2 {
         String json = INSTANCE.toSaveStr();
         boolean success;
         if (StringUtil.isEmpty(userId)) {
-            userId = "默认";
             success = FileUtil.setDefaultConfigV2File(json);
         } else {
             success = FileUtil.setConfigV2File(userId, json);
@@ -153,7 +155,7 @@ public class ConfigV2 {
             FileUtil.backupConfigV2WithRolling(userId);
         }
         
-        Log.record("保存配置: " + userId);
+        Log.record("保存配置: " + (StringUtil.isEmpty(userId) ? "默认" : userId));
         return success;
     }
     
@@ -177,7 +179,7 @@ public class ConfigV2 {
             Log.record("加载配置: " + userName);
             if (configV2File.exists()) {
                 String json = FileUtil.readFromFile(configV2File);
-                JsonUtil.copyMapper().readerForUpdating(INSTANCE).readValue(json);
+                loadConfigJson(json);
                 String formatted = INSTANCE.toSaveStr();
                 if (formatted != null && !formatted.equals(json)) {
                     Log.i(TAG, "格式化配置: " + userName);
@@ -188,7 +190,7 @@ public class ConfigV2 {
                 File defaultConfigV2File = FileUtil.getDefaultConfigV2File();
                 if (defaultConfigV2File.exists()) {
                     String json = FileUtil.readFromFile(defaultConfigV2File);
-                    JsonUtil.copyMapper().readerForUpdating(INSTANCE).readValue(json);
+                    loadConfigJson(json);
                     Log.i(TAG, "复制新配置: " + userName);
                     Log.system(TAG, "复制新配置: " + userName);
                     FileUtil.write2File(json, configV2File);
@@ -202,17 +204,51 @@ public class ConfigV2 {
             }
         } catch (Throwable t) {
             Log.printStackTrace(TAG, t);
-            Log.i(TAG, "重置配置: " + userName);
-            Log.system(TAG, "重置配置: " + userName);
-            INSTANCE.setModelFieldsMap(null);
-            unload();
-            if (configV2File != null) {
-                FileUtil.write2File(INSTANCE.toSaveStr(), configV2File);
-            }
+            recoverConfig(userId, userName, configV2File);
         }
         INSTANCE.setInit(true);
         Log.i(TAG, "加载配置结束");
         return INSTANCE;
+    }
+
+    private static void loadConfigJson(String json) throws Exception {
+        if (StringUtil.isEmpty(json) || JsonUtil.copyMapper().readTree(json) == null) {
+            throw new IllegalArgumentException("配置文件为空或不是有效JSON");
+        }
+        INSTANCE.setModelFieldsMap(null);
+        unload();
+        JsonUtil.copyMapper().readerForUpdating(INSTANCE).readValue(json);
+    }
+
+    private static void recoverConfig(String userId, String userName, File configV2File) {
+        if (configV2File != null && configV2File.exists()) {
+            String time = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.getDefault()).format(new Date());
+            String safeUserId = StringUtil.isEmpty(userId) ? "default" : userId;
+            File corruptFile = new File(FileUtil.getBackupDirectoryFile(), "corrupt_config_v2_" + safeUserId + "_" + time + ".json");
+            if (FileUtil.copyTo(configV2File, corruptFile)) {
+                Log.system(TAG, "已保留异常配置: " + corruptFile.getName());
+            }
+        }
+
+        for (File backupFile : FileUtil.findBackupFilesNewestFirst(userId)) {
+            try {
+                String backupJson = FileUtil.readFromFile(backupFile);
+                loadConfigJson(backupJson);
+                if (configV2File != null && FileUtil.write2File(backupJson, configV2File)) {
+                    Log.record("配置恢复成功: " + userName + " <- " + backupFile.getName());
+                    Log.system(TAG, "已从最近备份恢复配置: " + userName);
+                    return;
+                }
+            } catch (Throwable backupError) {
+                Log.printStackTrace(TAG, backupError);
+                Log.system(TAG, "备份不可用，继续尝试更早备份: " + backupFile.getName());
+            }
+        }
+
+        INSTANCE.setModelFieldsMap(null);
+        unload();
+        Log.error("配置解析失败且没有可用备份: " + userName);
+        Log.system(TAG, "配置恢复失败，异常文件已保留，请手动导入备份: " + userName);
     }
 
     public static synchronized void unload() {

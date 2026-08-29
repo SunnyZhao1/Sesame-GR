@@ -40,12 +40,16 @@ public class AppConfig {
         return null;
     }
 
+    public static File getConfigFile() {
+        return new File(APP_CONFIG_DIRECTORY_FILE, "appConfig.json");
+    }
+
     public static Boolean save() {
-        return FileUtil.write2File(toSaveStr(), new File(APP_CONFIG_DIRECTORY_FILE, "appConfig.json"));
+        return FileUtil.write2File(toSaveStr(), getConfigFile());
     }
 
     public static synchronized AppConfig load() {
-        File appConfigFile = new File(APP_CONFIG_DIRECTORY_FILE, "appConfig.json");
+        File appConfigFile = getConfigFile();
         try {
             if (appConfigFile.exists()) {
                 Log.i("加载APP配置");

@@ -4,6 +4,12 @@
  <string name="start_message" tools:ignore="MissingTranslation">
 本APP是为了学习研究而开发，免费且开源，禁止用于任何商业用途，并禁止二次修改后闭源发布。请于24小时内卸载本APP。更新QQ群：694474777(需QQ大于64级)，群内互相帮助，无排他性。\n
 \n
+更新日志：1.8.9\n
+1、已有自动黑名单的任务模块增加“风控拦截自动拉黑对应任务”开关，命中访问拒绝、安全校验、验证码等明确风控响应后自动跳过对应任务并保存配置；\n
+2、主页面增加权限申请入口，可检查并引导开启插件和支付宝的存储权限、闹钟与提醒权限，已有权限不重复弹出；\n
+3、增加全部配置一键导出和导入，支持默认配置、多账号配置、任务列表与APP配置整包备份，导入前自动备份并在失败时回滚；\n
+4、修复配置文件异常时直接恢复默认值导致开关丢失的问题，异常配置会保留副本并按时间从新到旧尝试滚动备份恢复，同时加强并发保存和原子写入。\n
+\n
 更新日志：1.8.8.3\n
 1、修复几个出现“生活记录模板不存在”、“服务器正在开小差，请稍后再试～”等不能领取或完成的任务，减少出现“访问被拒绝”的异常请求，模块解析出错只是模块执行有影响，提交异常请求到服务器会影响本身账号的安全，过多异常请求功能变黑概率增大，另外模块不会主动去完成黑名单里面勾选的任务，但用户手动完成出现的领取都会执行；\n
 2、增加兜底完成森林抽抽乐任务、肥料任务、运动健康任务的能力，森林任务“逛农场得落叶肥料”加白，不能完成的会自动拉黑，取消完成庄园肥料任务依赖active层调用。\n
@@ -248,4 +254,18 @@
     <string name="view_record_file">View record file</string>
     <string name="extensions">Extensions</string>
     <string name="settings">Settings</string>
+    <string name="permission_center">Permission access</string>
+    <string name="module_storage_permission">Sesame storage permission</string>
+    <string name="module_alarm_permission">Sesame alarms and reminders</string>
+    <string name="alipay_storage_permission">Alipay storage permission</string>
+    <string name="alipay_alarm_permission">Alipay alarms and reminders</string>
+    <string name="permission_already_granted">Permission already granted</string>
+    <string name="alipay_permission_request_sent">Request sent. Keep Alipay running.</string>
+    <string name="export_all_config">Export all configurations</string>
+    <string name="import_all_config">Import all configurations</string>
+    <string name="import_all_config_warning">Current configurations will be backed up before imported files overwrite them. Continue?</string>
+    <string name="export_all_config_success">All configurations exported</string>
+    <string name="export_all_config_failed">Failed to export configurations</string>
+    <string name="import_all_config_success">All configurations imported and reloaded</string>
+    <string name="import_all_config_failed">Import failed. A pre-import backup is available in the backup directory.</string>
 </resources>

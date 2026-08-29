@@ -16,6 +16,10 @@ import io.github.lazyimmortal.sesame.model.task.antForest.AntForestRpcCall;
 
 public class PermissionUtil {
     private static final String TAG = AntForestRpcCall.class.getSimpleName();
+    public static final String ACTION_REQUEST_ALIPAY_PERMISSION = "com.eg.android.AlipayGphone.sesame.permission";
+    public static final String EXTRA_PERMISSION_TYPE = "permissionType";
+    public static final String PERMISSION_TYPE_STORAGE = "storage";
+    public static final String PERMISSION_TYPE_ALARM = "alarm";
 
     private static final int REQUEST_EXTERNAL_STORAGE = 1;
 
@@ -71,6 +75,32 @@ public class PermissionUtil {
         return false;
     }
 
+    public static Boolean checkOrRequestFilePermissions(Context context) {
+        try {
+            if (checkFilePermissions(context)) {
+                return true;
+            }
+            Intent intent;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);
+                intent.setData(Uri.parse("package:" + context.getPackageName()));
+            } else {
+                intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                intent.setData(Uri.parse("package:" + context.getPackageName()));
+            }
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            intent.setData(Uri.parse("package:" + context.getPackageName()));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+        } catch (Exception e) {
+            Log.printStackTrace(TAG, e);
+        }
+        return false;
+    }
+
     public static boolean checkAlarmPermissions() {
         Context context;
         try {
@@ -84,35 +114,32 @@ public class PermissionUtil {
         } catch (Exception e) {
             return false;
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            //判断是否有使用闹钟的权限
-            AlarmManager systemService = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-            if (systemService != null) {
-                return systemService.canScheduleExactAlarms();
-            }
+        return checkAlarmPermissions(context);
+    }
+
+    public static boolean checkAlarmPermissions(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             return true;
         }
-        return true;
+        AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        return alarmManager == null || alarmManager.canScheduleExactAlarms();
     }
 
     public static Boolean checkOrRequestAlarmPermissions(Context context) {
         try {
-            if (checkAlarmPermissions()) {
+            if (checkAlarmPermissions(context)) {
                 return true;
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 //跳转到权限页，请求权限
                 Intent appIntent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
-                appIntent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                appIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                appIntent.setData(Uri.parse("package:" + ClassUtil.PACKAGE_NAME));
-                //appIntent.setData(Uri.fromParts("package", ClassUtil.PACKAGE_NAME, null));
+                appIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+                appIntent.setData(Uri.parse("package:" + context.getPackageName()));
                 try {
                     context.startActivity(appIntent);
                 } catch (ActivityNotFoundException ex) {
                     Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
-                    intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
                     context.startActivity(intent);
                 }
             }
