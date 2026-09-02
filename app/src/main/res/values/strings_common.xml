@@ -4,6 +4,15 @@
  <string name="start_message" tools:ignore="MissingTranslation">
 本APP是为了学习研究而开发，免费且开源，禁止用于任何商业用途，并禁止二次修改后闭源发布。请于24小时内卸载本APP。更新QQ群：694474777(需QQ大于64级)，群内互相帮助，无排他性。\n
 \n
+更新日志：1.8.10\n
+1、增加按账号查看森林、庄园、其他、全部及异常请求日志，首页可在全部账号和当前支付宝账号之间切换；\n
+2、完善明确风控响应识别，自动关闭对应子任务并保存配置，同时记录账号、功能、任务、原因和处置结果；\n
+3、支持 LSPatch 内嵌模块直接在支付宝“设置”页面打开芝麻粒管理首页，可查看日志、修改任务设置及导入导出全部配置；\n
+4、内嵌管理首页增加支付宝文件访问、闹钟与提醒、忽略电池优化权限检查和授权入口；\n
+5、修复内嵌网页设置关闭后未提交配置的问题，关闭或返回时先同步网页字段，再强制保存并重新加载；\n
+6、修复支付宝进程被系统杀死后定时闹钟无法唤醒、首个唤醒时间被跳过，以及支付宝仍运行但插件服务销毁后不能自动恢复的问题；\n
+7、增加全部配置一键导出和导入，支持导入前备份、异常回滚、原子写入及损坏配置滚动备份恢复。\n
+\n
 更新日志：1.8.9\n
 1、已有自动黑名单的任务模块增加“风控拦截自动拉黑对应任务”开关，命中访问拒绝、安全校验、验证码等明确风控响应后自动跳过对应任务并保存配置；\n
 2、主页面增加权限申请入口，可检查并引导开启插件和支付宝的存储权限、闹钟与提醒权限，已有权限不重复弹出；\n
@@ -238,6 +247,11 @@
     <string name="forest_log">Forest log</string>
     <string name="farm_log">Farm log</string>
     <string name="other_log">Other log</string>
+    <string name="risk_log">Risk log</string>
+    <string name="all_accounts">All accounts</string>
+    <string name="current_alipay_account">Current Alipay account</string>
+    <string name="current_alipay_account_named">Current: %1$s</string>
+    <string name="current_alipay_account_unavailable">The current Alipay account is unavailable. Keep Alipay running and try again.</string>
     <string name="runtime_log">Runtime log</string>
     <string name="unactivated">UNACTIVATED</string>
     <string name="tips">Tips</string>

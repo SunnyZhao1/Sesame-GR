@@ -272,6 +272,16 @@ public class FileUtil {
         }
         return logDir;
     }
+
+    public static File getAccountLogDirectoryFile(String userId) {
+        String safeUserId = StringUtil.isEmpty(userId) ? "default" : userId.replaceAll("[^A-Za-z0-9._-]", "_");
+        File accountsDirectory = new File(LOG_DIRECTORY_FILE, "accounts");
+        File accountDirectory = new File(accountsDirectory, safeUserId);
+        if (!accountDirectory.exists()) {
+            accountDirectory.mkdirs();
+        }
+        return accountDirectory;
+    }
     
     private static File getConfigDirectoryFile() {
         File configDir = new File(MAIN_DIRECTORY_FILE, "config");
@@ -689,20 +699,37 @@ public class FileUtil {
     }
     
     public static File getRecordLogFile() {
-        File recordLogFile = new File(LOG_DIRECTORY_FILE, Log.getLogFileName("record"));
-        if (recordLogFile.exists() && recordLogFile.isDirectory()) {
-            recordLogFile.delete();
+        return getLogFile("record", null);
+    }
+
+    public static File getRecordLogFile(String userId) {
+        return getLogFile("record", userId);
+    }
+
+    public static File getRiskLogFile() {
+        return getLogFile("risk", null);
+    }
+
+    public static File getRiskLogFile(String userId) {
+        return getLogFile("risk", userId);
+    }
+
+    private static File getLogFile(String logName, String userId) {
+        File directory = userId == null ? LOG_DIRECTORY_FILE : getAccountLogDirectoryFile(userId);
+        File logFile = new File(directory, Log.getLogFileName(logName));
+        if (logFile.exists() && logFile.isDirectory()) {
+            logFile.delete();
         }
-        if (!recordLogFile.exists()) {
+        if (!logFile.exists()) {
             try {
-                recordLogFile.createNewFile();
+                logFile.createNewFile();
             }
             catch (Throwable ignored) {
             }
         }
-        return recordLogFile;
+        return logFile;
     }
-    
+
     public static File getSystemLogFile() {
         File systemLogFile = new File(LOG_DIRECTORY_FILE, Log.getLogFileName("system"));
         if (systemLogFile.exists() && systemLogFile.isDirectory()) {
@@ -717,7 +744,7 @@ public class FileUtil {
         }
         return systemLogFile;
     }
-    
+
     public static File getDebugLogFile() {
         File debugLogFile = new File(LOG_DIRECTORY_FILE, Log.getLogFileName("debug"));
         if (debugLogFile.exists() && debugLogFile.isDirectory()) {
@@ -732,50 +759,29 @@ public class FileUtil {
         }
         return debugLogFile;
     }
-    
+
     public static File getForestLogFile() {
-        File forestLogFile = new File(LOG_DIRECTORY_FILE, Log.getLogFileName("forest"));
-        if (forestLogFile.exists() && forestLogFile.isDirectory()) {
-            forestLogFile.delete();
-        }
-        if (!forestLogFile.exists()) {
-            try {
-                forestLogFile.createNewFile();
-            }
-            catch (Throwable ignored) {
-            }
-        }
-        return forestLogFile;
+        return getLogFile("forest", null);
     }
-    
+
+    public static File getForestLogFile(String userId) {
+        return getLogFile("forest", userId);
+    }
+
     public static File getFarmLogFile() {
-        File farmLogFile = new File(LOG_DIRECTORY_FILE, Log.getLogFileName("farm"));
-        if (farmLogFile.exists() && farmLogFile.isDirectory()) {
-            farmLogFile.delete();
-        }
-        if (!farmLogFile.exists()) {
-            try {
-                farmLogFile.createNewFile();
-            }
-            catch (Throwable ignored) {
-            }
-        }
-        return farmLogFile;
+        return getLogFile("farm", null);
     }
-    
+
+    public static File getFarmLogFile(String userId) {
+        return getLogFile("farm", userId);
+    }
+
     public static File getOtherLogFile() {
-        File otherLogFile = new File(LOG_DIRECTORY_FILE, Log.getLogFileName("other"));
-        if (otherLogFile.exists() && otherLogFile.isDirectory()) {
-            otherLogFile.delete();
-        }
-        if (!otherLogFile.exists()) {
-            try {
-                otherLogFile.createNewFile();
-            }
-            catch (Throwable ignored) {
-            }
-        }
-        return otherLogFile;
+        return getLogFile("other", null);
+    }
+
+    public static File getOtherLogFile(String userId) {
+        return getLogFile("other", userId);
     }
     
     public static File getErrorLogFile() {
@@ -794,16 +800,23 @@ public class FileUtil {
     }
     
     public static void clearLog() {
-        File[] files = LOG_DIRECTORY_FILE.listFiles();
-        if (files == null) {
-            return;
-        }
         SimpleDateFormat sdf = Log.DATE_FORMAT_THREAD_LOCAL.get();
         if (sdf == null) {
             sdf = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
         }
-        String today = sdf.format(new Date());
+        clearLogDirectory(LOG_DIRECTORY_FILE, sdf.format(new Date()));
+    }
+
+    private static void clearLogDirectory(File directory, String today) {
+        File[] files = directory.listFiles();
+        if (files == null) {
+            return;
+        }
         for (File file : files) {
+            if (file.isDirectory()) {
+                clearLogDirectory(file, today);
+                continue;
+            }
             String name = file.getName();
             if (name.endsWith(today + ".log")) {
                 if (file.length() < 104_857_600) {

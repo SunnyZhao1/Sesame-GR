@@ -4,10 +4,12 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import io.github.lazyimmortal.sesame.data.ModelFields;
 import io.github.lazyimmortal.sesame.data.ModelGroup;
+import io.github.lazyimmortal.sesame.data.modelFieldExt.BooleanModelField;
 import io.github.lazyimmortal.sesame.data.task.ModelTask;
 import io.github.lazyimmortal.sesame.data.RuntimeInfo;
 import io.github.lazyimmortal.sesame.model.base.TaskCommon;
 import io.github.lazyimmortal.sesame.util.Log;
+import io.github.lazyimmortal.sesame.util.MessageUtil;
 
 public class ConsumeGold extends ModelTask {
     private static final String TAG = ConsumeGold.class.getSimpleName();
@@ -25,6 +27,8 @@ public class ConsumeGold extends ModelTask {
     @Override
     public ModelFields getFields() {
         ModelFields modelFields = new ModelFields();
+        modelFields.addField(new BooleanModelField(MessageUtil.AUTO_BLACKLIST_ON_RISK_FIELD,
+                MessageUtil.AUTO_BLACKLIST_ON_RISK_NAME, false));
         return modelFields;
     }
 

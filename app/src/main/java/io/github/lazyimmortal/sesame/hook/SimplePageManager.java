@@ -175,6 +175,20 @@ public class SimplePageManager {
     private static void enablePageMonitor() {
         try {
             CompatHelpers.findAndHookMethod(
+                    View.class,
+                    "performClick",
+                    new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                EmbeddedSettingsEntry.onPossibleSettingsClick((View) param.thisObject);
+                            } catch (Throwable throwable) {
+                                Log.e(TAG, "检测设置入口点击失败", throwable);
+                            }
+                        }
+                    }
+            );
+            CompatHelpers.findAndHookMethod(
                     Application.class,
                     "dispatchActivityResumed",
                     Activity.class,
@@ -186,6 +200,8 @@ public class SimplePageManager {
                                 mContextRef = new WeakReference<>(topActivity.getApplicationContext());
                             }
                             mClassLoader = topActivity.getClassLoader();
+                            ApplicationHook.ensureHookReady(topActivity);
+                            EmbeddedSettingsEntry.attachTo(topActivity);
                             triggerActivity();
                         }
                     }

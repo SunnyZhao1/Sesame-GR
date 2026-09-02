@@ -207,51 +207,44 @@ public class MessageUtil {
             switch (listTitle) {
                 //蚂蚁森林活力值任务AntForestV2
                 case "AntForestVitalityTaskList":
-                    if (canAddBlackList || canAutoBlacklistOnRisk("AntForestV2", riskControlFailure)) {
-                        MarkTaskBlackList("AntForestV2", listTitle, "蚂蚁森林活力值任务", taskTitle);
-                    }
+                    markTaskIfNeeded("AntForestV2", listTitle, "蚂蚁森林活力值任务", taskTitle,
+                            canAddBlackList, riskControlFailure, jo);
                     break;
 
                 //蚂蚁森林抽抽乐任务AntForestV2
                 case "AntForestHuntTaskList":
-                    if (canAddBlackList || canAutoBlacklistOnRisk("AntForestV2", riskControlFailure)) {
-                        MarkTaskBlackList("AntForestV2", listTitle, "蚂蚁森林抽抽乐任务", taskTitle);
-                    }
+                    markTaskIfNeeded("AntForestV2", listTitle, "蚂蚁森林抽抽乐任务", taskTitle,
+                            canAddBlackList, riskControlFailure, jo);
                     break;
 
                 //庄园饲料任务AntFarm
                 case "AntFarmDoFarmTaskList":
-                    if (canAddBlackList || canAutoBlacklistOnRisk("AntFarm", riskControlFailure)) {
-                        MarkTaskBlackList("AntFarm", listTitle, "庄园饲料任务", taskTitle);
-                    }
+                    markTaskIfNeeded("AntFarm", listTitle, "庄园饲料任务", taskTitle,
+                            canAddBlackList, riskControlFailure, jo);
                     break;
 
                 //庄园装扮抽抽乐任务AntFarm
                 case "AntFarmDrawMachineTaskList":
-                    if (canAddBlackList || canAutoBlacklistOnRisk("AntFarm", riskControlFailure)) {
-                        MarkTaskBlackList("AntFarm", listTitle, "庄园装扮抽抽乐任务", taskTitle);
-                    }
+                    markTaskIfNeeded("AntFarm", listTitle, "庄园装扮抽抽乐任务", taskTitle,
+                            canAddBlackList, riskControlFailure, jo);
                     break;
 
                 //神奇物种任务AntDodo
                 case "AntDodoTaskList":
-                    if (canAddBlackList || canAutoBlacklistOnRisk("AntDodo", riskControlFailure)) {
-                        MarkTaskBlackList("AntDodo", listTitle, "神奇物种任务", taskTitle);
-                    }
+                    markTaskIfNeeded("AntDodo", listTitle, "神奇物种任务", taskTitle,
+                            canAddBlackList, riskControlFailure, jo);
                     break;
 
                 //神奇海洋普通任务AntOcean
                 case "AntOceanAntiepTaskList":
-                    if (canAddBlackList || canAutoBlacklistOnRisk("AntOcean", riskControlFailure)) {
-                        MarkTaskBlackList("AntOcean", listTitle, "神奇海洋普通任务", taskTitle);
-                    }
+                    markTaskIfNeeded("AntOcean", listTitle, "神奇海洋普通任务", taskTitle,
+                            canAddBlackList, riskControlFailure, jo);
                     break;
 
                 //神奇海洋去摸鱼任务AntOcean
                 case "AntOceanFishBlackList":
-                    if (canAddBlackList || canAutoBlacklistOnRisk("AntOcean", riskControlFailure)) {
-                        MarkTaskBlackList("AntOcean", listTitle, "神奇海洋去摸鱼任务", taskTitle);
-                    }
+                    markTaskIfNeeded("AntOcean", listTitle, "神奇海洋去摸鱼任务", taskTitle,
+                            canAddBlackList, riskControlFailure, jo);
                     break;
 
                 //农场肥料任务AntOrchard
@@ -262,16 +255,14 @@ public class MessageUtil {
                             canAddBlackList = true;
                         }
                     }
-                    if (canAddBlackList || canAutoBlacklistOnRisk("AntOrchard", riskControlFailure)) {
-                        MarkTaskBlackList("AntOrchard", listTitle, "农场肥料任务", taskTitle);
-                    }
+                    markTaskIfNeeded("AntOrchard", listTitle, "农场肥料任务", taskTitle,
+                            canAddBlackList, riskControlFailure, jo);
                     break;
 
                 //新村任务AntStall
                 case "AntStallTaskList":
-                    if (canAddBlackList || canAutoBlacklistOnRisk("AntStall", riskControlFailure)) {
-                        MarkTaskBlackList("AntStall", listTitle, "新村任务", taskTitle);
-                    }
+                    markTaskIfNeeded("AntStall", listTitle, "新村任务", taskTitle,
+                            canAddBlackList, riskControlFailure, jo);
                     break;
 
                 //运动任务AntSports
@@ -290,17 +281,14 @@ public class MessageUtil {
                             canAddBlackList = true;
                         }
                     }
-                    if (canAddBlackList || canAutoBlacklistOnRisk("AntSports", riskControlFailure)) {
-                        MarkTaskBlackList("AntSports", listTitle, "运动任务", taskTitle);
-                    }
+                    markTaskIfNeeded("AntSports", listTitle, "运动任务", taskTitle,
+                            canAddBlackList, riskControlFailure, jo);
                     break;
 
                 //会员任务AntMember
                 case "AntMemberTaskList":
-                    if (canAddBlackList || canAutoBlacklistOnRisk("AntMember", riskControlFailure)) {
-                        MarkTaskBlackList("AntMember", listTitle, "会员任务", taskTitle);
-
-                    }
+                    markTaskIfNeeded("AntMember", listTitle, "会员任务", taskTitle,
+                            canAddBlackList, riskControlFailure, jo);
                     break;
 
                 //会员芝麻信用任务芝麻粒AntMember
@@ -311,9 +299,8 @@ public class MessageUtil {
                             canAddBlackList = true;
                         }
                     }
-                    if (canAddBlackList || canAutoBlacklistOnRisk("AntMember", riskControlFailure)) {
-                        MarkTaskBlackList("AntMember", listTitle, "会员芝麻信用任务芝麻粒", taskTitle);
-                    }
+                    markTaskIfNeeded("AntMember", listTitle, "会员芝麻信用任务芝麻粒", taskTitle,
+                            canAddBlackList, riskControlFailure, jo);
                     break;
 
             }
@@ -324,15 +311,27 @@ public class MessageUtil {
     }
 
     private static boolean isRiskControlFailure(JSONObject jo) {
-        if (jo.optBoolean("success") || jo.optBoolean("isSuccess")) {
-            return false;
-        }
-        String resultCode = jo.optString("resultCode");
-        if ("SUCCESS".equalsIgnoreCase(resultCode) || "100".equals(resultCode) || "200".equals(resultCode)
-                || "SUCCESS".equalsIgnoreCase(jo.optString("memo"))) {
-            return false;
-        }
         String response = jo.toString().toLowerCase(java.util.Locale.ROOT);
+        String resultCode = jo.optString("resultCode");
+        boolean failedResultCode = !StringUtil.isEmpty(resultCode)
+                && !"SUCCESS".equalsIgnoreCase(resultCode)
+                && !"100".equals(resultCode)
+                && !"200".equals(resultCode);
+        boolean explicitFailure = response.contains("\"success\":false")
+                || response.contains("\"issuccess\":false")
+                || response.contains("\"resultcode\":\"fail")
+                || response.contains("\"resultcode\":\"error")
+                || failedResultCode
+                || (!StringUtil.isEmpty(jo.optString("errorCode"))
+                && !"SUCCESS".equalsIgnoreCase(jo.optString("errorCode")));
+        boolean explicitSuccess = jo.optBoolean("success")
+                || jo.optBoolean("isSuccess")
+                || "SUCCESS".equalsIgnoreCase(resultCode)
+                || "100".equals(resultCode)
+                || "200".equals(resultCode);
+        if (explicitSuccess && !explicitFailure) {
+            return false;
+        }
         for (String keyword : RISK_CONTROL_KEYWORDS) {
             if (response.contains(keyword)) {
                 return true;
@@ -353,21 +352,156 @@ public class MessageUtil {
         return field instanceof BooleanModelField && Boolean.TRUE.equals(field.getValue());
     }
 
-    public static synchronized void MarkTaskBlackList(String ModelFieldsType, String listTitle, String TaskListName, String taskTitle) {
+    private static void markTaskIfNeeded(String modelCode, String listTitle, String taskListName,
+                                         String taskTitle, boolean knownTaskFailure,
+                                         boolean riskControlFailure, JSONObject response) {
+        boolean autoBlacklist = canAutoBlacklistOnRisk(modelCode, riskControlFailure);
+        if (riskControlFailure) {
+            String account = UserIdMap.getShowName(UserIdMap.getCurrentUid());
+            String reason = getRiskReason(response);
+            String action;
+            if (!autoBlacklist && !knownTaskFailure) {
+                action = "未自动关闭：该模块的风控自动拉黑开关未开启";
+            } else {
+                action = MarkTaskBlackList(modelCode, listTitle, taskListName, taskTitle)
+                        ? (autoBlacklist
+                                ? "已自动关闭对应任务并保存配置"
+                                : "已按既有异常规则关闭对应任务并保存配置")
+                        : "自动关闭对应任务失败";
+            }
+            Log.risk("风控拦截🚨账号[" + account + "]功能[" + taskListName + "]任务[" + taskTitle
+                    + "]原因[" + reason + "]处置[" + action + "]");
+            return;
+        }
+        if (knownTaskFailure) {
+            MarkTaskBlackList(modelCode, listTitle, taskListName, taskTitle);
+        }
+    }
+
+    private static String getRiskReason(JSONObject response) {
+        String[] fields = {"errorMsg", "errorMessage", "desc", "resultDesc", "resultView", "memo", "resultCode"};
+        for (String field : fields) {
+            String value = response.optString(field);
+            if (!StringUtil.isEmpty(value)) {
+                return value.length() > 300 ? value.substring(0, 300) : value;
+            }
+        }
+        return "响应包含风控关键字";
+    }
+
+    public static synchronized boolean handleRpcRiskFailure(String method, String requestSource,
+                                                            String responseString) {
+        try {
+            JSONObject response;
+            try {
+                response = new JSONObject(responseString);
+            } catch (Exception parseError) {
+                if (!containsRiskKeyword(responseString)) {
+                    return false;
+                }
+                response = new JSONObject();
+                response.put("errorMessage", responseString.length() > 300
+                        ? responseString.substring(0, 300) : responseString);
+            }
+            if (!isRiskControlFailure(response)) {
+                return false;
+            }
+            String modelCode;
+            String featureName;
+            String[] fieldCodes;
+            if ("alipay.mobile.ipsponsorprod.consume.gold.task.signin.calendar".equals(method)) {
+                if (requestSource != null && requestSource.contains(".consumeGold.")) {
+                    modelCode = "ConsumeGold";
+                    featureName = "消费金模块";
+                    fieldCodes = new String[]{"enable"};
+                } else if (requestSource != null && requestSource.contains(".antMember.")) {
+                    modelCode = "AntMember";
+                    featureName = "消费金签到";
+                    fieldCodes = new String[]{"signinCalendar"};
+                } else {
+                    logMappedRpcRisk(method, "消费金签到", response,
+                            "已关联到消费金签到接口，但无法确认由独立消费金模块还是会员功能发起，未自动关闭");
+                    return true;
+                }
+            } else if ("alipay.mrchservbase.mrchbusiness.sign.transcode.check".equals(method)) {
+                modelCode = "AntMember";
+                featureName = "商家服务签到/开门打卡";
+                fieldCodes = new String[]{"merchantSignIn", "merchantKMDK"};
+            } else {
+                return false;
+            }
+
+            ModelFields modelFields = ConfigV2.INSTANCE.getModelFieldsMap().get(modelCode);
+            boolean autoDisable = canAutoBlacklistOnRisk(modelCode, true);
+            String action;
+            if (modelFields == null) {
+                action = "关联功能配置不存在，未自动关闭";
+            } else if (!autoDisable) {
+                action = "已关联具体功能；该模块的风控自动拉黑开关未开启";
+            } else {
+                StringBuilder disabledNames = new StringBuilder();
+                for (String fieldCode : fieldCodes) {
+                    ModelField<?> field = modelFields.get(fieldCode);
+                    if (field instanceof BooleanModelField && Boolean.TRUE.equals(field.getValue())) {
+                        field.setObjectValue(false);
+                        if (disabledNames.length() > 0) {
+                            disabledNames.append("、");
+                        }
+                        disabledNames.append(field.getName());
+                    }
+                }
+
+                if (disabledNames.length() == 0) {
+                    action = "对应功能原本已关闭";
+                } else if (ConfigV2.save(UserIdMap.getCurrentUid(), false)) {
+                    action = "已自动关闭[" + disabledNames + "]并保存配置";
+                } else {
+                    action = "关闭[" + disabledNames + "]后保存配置失败";
+                }
+            }
+            logMappedRpcRisk(method, featureName, response, action);
+            return true;
+        } catch (Throwable t) {
+            Log.printStackTrace(TAG, t);
+            return false;
+        }
+    }
+
+    private static boolean containsRiskKeyword(String response) {
+        if (StringUtil.isEmpty(response)) {
+            return false;
+        }
+        String lowerResponse = response.toLowerCase(java.util.Locale.ROOT);
+        for (String keyword : RISK_CONTROL_KEYWORDS) {
+            if (lowerResponse.contains(keyword)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void logMappedRpcRisk(String method, String featureName,
+                                         JSONObject response, String action) {
+        String account = UserIdMap.getShowName(UserIdMap.getCurrentUid());
+        Log.risk("风控拦截🚨账号[" + account + "]功能[" + featureName + "]接口[" + method
+                + "]原因[" + getRiskReason(response) + "]处置[" + action + "]");
+    }
+
+    public static synchronized boolean MarkTaskBlackList(String ModelFieldsType, String listTitle, String TaskListName, String taskTitle) {
         if (StringUtil.isEmpty(taskTitle)) {
             Log.record("添加" + TaskListName + "黑名单失败：任务名称为空");
-            return;
+            return false;
         }
         ConfigV2 config = ConfigV2.INSTANCE;
         ModelFields TaskModelFields = config.getModelFieldsMap().get(ModelFieldsType);
         if (TaskModelFields == null) {
             Log.record("添加" + TaskListName + "黑名单失败：" + taskTitle);
-            return;
+            return false;
         }
         ModelField<?> taskField = TaskModelFields.get(listTitle);
         if (!(taskField instanceof SelectModelField)) {
             Log.record("添加" + TaskListName + "黑名单失败：" + taskTitle);
-            return;
+            return false;
         }
         SelectModelField TaskSelectModelField = (SelectModelField) taskField;
         if (!TaskSelectModelField.contains(taskTitle)) {
@@ -375,8 +509,10 @@ public class MessageUtil {
         }
         if (ConfigV2.save(UserIdMap.getCurrentUid(), false)) {
             Log.record("自动拉黑🏴在[" + TaskListName + "]中添加[" + taskTitle + "]黑名单:" + TaskSelectModelField.getValue());
+            return true;
         } else {
             Log.record("添加" + TaskListName + "黑名单失败：" + taskTitle);
+            return false;
         }
     }
 

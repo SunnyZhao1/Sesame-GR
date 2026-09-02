@@ -25,6 +25,35 @@
                 android:textAppearance="?android:attr/textAppearanceSmall"
                 android:textColor="#FF000000" />
 
+        <RadioGroup
+                android:id="@+id/rg_log_scope"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="12dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+            <RadioButton
+                    android:id="@+id/rb_log_scope_all"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:buttonTint="@color/button"
+                    android:gravity="center"
+                    android:text="@string/all_accounts" />
+
+            <RadioButton
+                    android:id="@+id/rb_log_scope_current"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:buttonTint="@color/button"
+                    android:gravity="center"
+                    android:text="@string/current_alipay_account" />
+        </RadioGroup>
+
         <ImageView
                 android:id="@+id/btn_test"
                 android:layout_width="match_parent"
@@ -105,6 +134,24 @@
                     android:textAlignment="gravity"
                     android:textColor="@color/main_button_text"
                     android:textSize="14sp" />
+
+            <Button
+                    android:id="@+id/btn_risk_log"
+                    style="@android:style/Widget.DeviceDefault.Button.Borderless"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/button_main"
+                    android:drawableTop="@drawable/other"
+                    android:drawablePadding="5dp"
+                    android:gravity="center"
+                    android:onClick="onClick"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="10dp"
+                    android:text="@string/risk_log"
+                    android:textColor="@color/main_button_text"
+                    android:textSize="14sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -182,4 +229,3 @@
 
     </LinearLayout>
 </LinearLayout>
-

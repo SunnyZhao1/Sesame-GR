@@ -13,6 +13,8 @@ public class RpcEntity {
 
     private final String requestRelation;
 
+    private final String requestSource;
+
     //private final Long requestTime;
 
     private volatile Boolean hasResult = false;
@@ -40,7 +42,19 @@ public class RpcEntity {
         this.requestMethod = requestMethod;
         this.requestData = requestData;
         this.requestRelation = requestRelation;
+        this.requestSource = findRequestSource();
         //this.requestTime = requestTime;
+    }
+
+    private static String findRequestSource() {
+        for (StackTraceElement element : Thread.currentThread().getStackTrace()) {
+            String className = element.getClassName();
+            if (className.startsWith("io.github.lazyimmortal.sesame.model.task.")
+                    && (className.endsWith("RpcCall") || className.endsWith("Service"))) {
+                return className;
+            }
+        }
+        return null;
     }
 
     public void setResponseObject(Object result, String resultStr) {

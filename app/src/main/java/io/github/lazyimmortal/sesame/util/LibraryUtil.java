@@ -2,13 +2,22 @@ package io.github.lazyimmortal.sesame.util;
 
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.os.Build;
 
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
 import io.github.lazyimmortal.sesame.BuildConfig;
+import io.github.lazyimmortal.sesame.hook.ApplicationHook;
 
 public class LibraryUtil {
     private static final String TAG = LibraryUtil.class.getSimpleName();
+    private static volatile boolean sesameLibraryLoaded;
     
     public static String getLibSesamePath(Context context) {
         String libSesamePath = null;
@@ -17,10 +26,85 @@ public class LibraryUtil {
                                     .getApplicationInfo(BuildConfig.APPLICATION_ID, 0)
                                     .nativeLibraryDir + "/" + System.mapLibraryName("sesame");
         } catch (PackageManager.NameNotFoundException e) {
-            ToastUtil.show(context, "请授予支付宝读取芝麻粒的权限");
-            Log.record("请授予支付宝读取芝麻粒的权限");
+            Log.i(TAG, "未独立安装芝麻粒，尝试从内嵌模块加载原生库");
         }
         return libSesamePath;
+    }
+
+    public static synchronized boolean loadSesameLibrary(Context context) {
+        if (sesameLibraryLoaded) {
+            return true;
+        }
+        try {
+            System.loadLibrary("sesame");
+            sesameLibraryLoaded = true;
+            return true;
+        } catch (UnsatisfiedLinkError ignored) {
+        }
+
+        String installedLibraryPath = getLibSesamePath(context);
+        if (!StringUtil.isEmpty(installedLibraryPath) && new File(installedLibraryPath).isFile()) {
+            try {
+                System.load(installedLibraryPath);
+                sesameLibraryLoaded = true;
+                return true;
+            } catch (UnsatisfiedLinkError e) {
+                Log.printStackTrace(TAG, e);
+            }
+        }
+
+        String modulePath = ApplicationHook.getModulePath();
+        if (StringUtil.isEmpty(modulePath)) {
+            Log.error("无法加载芝麻粒原生库：未找到模块APK路径");
+            return false;
+        }
+        for (String abi : Build.SUPPORTED_ABIS) {
+            String entryName = "lib/" + abi + "/" + System.mapLibraryName("sesame");
+            try (ZipFile moduleApk = new ZipFile(modulePath)) {
+                ZipEntry entry = moduleApk.getEntry(entryName);
+                if (entry == null) {
+                    continue;
+                }
+                File library = extractLibrary(context, moduleApk, entry, abi);
+                System.load(library.getAbsolutePath());
+                sesameLibraryLoaded = true;
+                return true;
+            } catch (Exception | UnsatisfiedLinkError e) {
+                Log.printStackTrace(TAG, e);
+            }
+        }
+        Log.error("无法加载芝麻粒原生库：没有匹配设备架构的libsesame.so");
+        return false;
+    }
+
+    private static File extractLibrary(Context context, ZipFile moduleApk, ZipEntry entry, String abi) throws Exception {
+        File directory = new File(context.getCodeCacheDir(), "sesame-native");
+        if (!directory.exists() && !directory.mkdirs()) {
+            throw new IllegalStateException("无法创建原生库缓存目录");
+        }
+        File library = new File(directory, "libsesame-" + BuildConfig.VERSION_CODE + "-" + abi + ".so");
+        if (library.isFile() && library.length() == entry.getSize()) {
+            return library;
+        }
+        File temporary = new File(directory, library.getName() + ".tmp");
+        try (InputStream input = moduleApk.getInputStream(entry);
+             FileOutputStream output = new FileOutputStream(temporary)) {
+            byte[] buffer = new byte[8192];
+            int count;
+            while ((count = input.read(buffer)) != -1) {
+                output.write(buffer, 0, count);
+            }
+            output.getFD().sync();
+        }
+        if (library.exists() && !library.delete()) {
+            throw new IllegalStateException("无法替换旧原生库");
+        }
+        if (!temporary.renameTo(library)) {
+            throw new IllegalStateException("无法保存内嵌原生库");
+        }
+        library.setReadable(true, true);
+        library.setExecutable(true, true);
+        return library;
     }
     
     public static Boolean loadLibrary(String libraryName) {

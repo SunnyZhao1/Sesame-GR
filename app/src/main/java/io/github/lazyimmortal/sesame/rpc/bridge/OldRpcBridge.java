@@ -177,7 +177,15 @@ public class OldRpcBridge implements RpcBridge {
                     if (!resultObject.optBoolean("success")
                             && !resultObject.optBoolean("isSuccess")) {
                         rpcEntity.setError();
-                        Log.error("old rpc response | id: " + id + " | method: " + method + " args: " + args + " | data:" + rpcEntity.getResponseString());
+                        boolean riskHandled = MessageUtil.handleRpcRiskFailure(
+                                method, rpcEntity.getRequestSource(), rpcEntity.getResponseString());
+                        String error = "old rpc response | id: " + id + " | method: " + method
+                                + " args: " + args + " | data:" + rpcEntity.getResponseString();
+                        if (riskHandled) {
+                            Log.errorWithoutRiskMirror(error);
+                        } else {
+                            Log.error(error);
+                        }
                     }
                     return rpcEntity;
                 } catch (Throwable t) {

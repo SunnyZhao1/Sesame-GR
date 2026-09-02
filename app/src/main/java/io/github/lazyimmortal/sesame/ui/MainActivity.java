@@ -17,6 +17,8 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.Button;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -56,6 +58,9 @@ import io.github.lazyimmortal.sesame.util.idMap.UserIdMap;
 public class MainActivity extends BaseActivity {
     private static final int EXPORT_ALL_CONFIG_REQUEST_CODE = 101;
     private static final int IMPORT_ALL_CONFIG_REQUEST_CODE = 102;
+    private static final String UI_PREFERENCES = "sesame_ui";
+    private static final String START_MESSAGE_SHOWN = "start_message_shown";
+    private static final String LOG_SCOPE_CURRENT_ACCOUNT = "log_scope_current_account";
     
     private final Handler handler = new Handler(Looper.getMainLooper());
     
@@ -74,6 +79,12 @@ public class MainActivity extends BaseActivity {
     private String[] userNameArray = {"默认"};
     
     private UserEntity[] userEntityArray = {null};
+
+    private RadioButton currentAccountLogScope;
+
+    private String currentAlipayUserId;
+
+    private String currentAlipayUserName;
     
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
     @Override
@@ -81,6 +92,15 @@ public class MainActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         tvStatistics = findViewById(R.id.tv_statistics);
+        currentAccountLogScope = findViewById(R.id.rb_log_scope_current);
+        RadioGroup logScopeGroup = findViewById(R.id.rg_log_scope);
+        boolean useCurrentAccount = getSharedPreferences(UI_PREFERENCES, MODE_PRIVATE)
+                .getBoolean(LOG_SCOPE_CURRENT_ACCOUNT, false);
+        logScopeGroup.check(useCurrentAccount ? R.id.rb_log_scope_current : R.id.rb_log_scope_all);
+        logScopeGroup.setOnCheckedChangeListener((group, checkedId) ->
+                getSharedPreferences(UI_PREFERENCES, MODE_PRIVATE).edit()
+                        .putBoolean(LOG_SCOPE_CURRENT_ACCOUNT, checkedId == R.id.rb_log_scope_current)
+                        .commit());
         ViewAppInfo.checkRunType();
         /*ActionBar supportActionBar = getSupportActionBar();
         if (supportActionBar != null) {
@@ -97,6 +117,9 @@ public class MainActivity extends BaseActivity {
                 if (action != null) {
                     switch (action) {
                         case "io.github.lazyimmortal.sesame.status":
+                            currentAlipayUserId = intent.getStringExtra("userId");
+                            currentAlipayUserName = intent.getStringExtra("userName");
+                            updateCurrentAccountLogScopeText();
                             if (RunType.DISABLE == ViewAppInfo.getRunType()) {
                                 updateSubTitle(RunType.PACKAGE);
                             }
@@ -123,6 +146,13 @@ public class MainActivity extends BaseActivity {
         else {
             registerReceiver(broadcastReceiver, intentFilter);
         }
+        showStartMessageOnce();
+    }
+
+    private void showStartMessageOnce() {
+        if (getSharedPreferences(UI_PREFERENCES, MODE_PRIVATE).getBoolean(START_MESSAGE_SHOWN, false)) {
+            return;
+        }
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle(R.string.tips);
         builder.setMessage(R.string.start_message);
@@ -133,6 +163,7 @@ public class MainActivity extends BaseActivity {
         if (positiveButton != null) {
             positiveButton.setTextColor(ContextCompat.getColor(this, R.color.button));
         }
+        getSharedPreferences(UI_PREFERENCES, MODE_PRIVATE).edit().putBoolean(START_MESSAGE_SHOWN, true).apply();
     }
     
     @Override
@@ -232,15 +263,21 @@ public class MainActivity extends BaseActivity {
             return;
         }
         
-        String data = "file://";
         if (v.getId() == R.id.btn_forest_log) {
-            data += FileUtil.getForestLogFile().getAbsolutePath();
+            openSelectedLogFile("forest");
+            return;
         }
         else if (v.getId() == R.id.btn_farm_log) {
-            data += FileUtil.getFarmLogFile().getAbsolutePath();
+            openSelectedLogFile("farm");
+            return;
         }
         else if (v.getId() == R.id.btn_other_log) {
-            data += FileUtil.getOtherLogFile().getAbsolutePath();
+            openSelectedLogFile("other");
+            return;
+        }
+        else if (v.getId() == R.id.btn_risk_log) {
+            openSelectedLogFile("risk");
+            return;
         }
         else if (v.getId() == R.id.btn_friend_watch) {
             ListDialog.show(this, getString(R.string.friend_watch), FriendWatch.getList(), SelectModelFieldFunc.newMapInstance(), false, ListDialog.ListType.SHOW);
@@ -251,15 +288,15 @@ public class MainActivity extends BaseActivity {
             //   项目开源且公益  维护都是自愿
             //   但是如果打包改个名拿去卖钱忽悠小白
             //   那我只能说你妈死了 就当开源项目给你妈烧纸钱了
-            data = "https://github.com/Dragon813/Sesame-GR";
+            Intent it = new Intent(this, HtmlViewerActivity.class);
+            it.setData(Uri.parse("https://github.com/Dragon813/Sesame-GR"));
+            startActivity(it);
+            return;
         }
         else if (v.getId() == R.id.btn_settings) {
             selectSettingUid();
             return;
         }
-        Intent it = new Intent(this, HtmlViewerActivity.class);
-        it.setData(Uri.parse(data));
-        startActivity(it);
     }
     
     @Override
@@ -287,12 +324,7 @@ public class MainActivity extends BaseActivity {
     public boolean onOptionsItemSelected(MenuItem item) {
         switch (item.getItemId()) {
             case 1:
-                String recordData = "file://";
-                recordData += FileUtil.getRecordLogFile().getAbsolutePath();
-                Intent recordIt = new Intent(this, HtmlViewerActivity.class);
-                recordIt.setData(Uri.parse(recordData));
-                recordIt.putExtra("canClear", true);
-                startActivity(recordIt);
+                openSelectedLogFile("record");
                 break;
             case 2:
                 String debugData = "file://";
@@ -517,6 +549,7 @@ public class MainActivity extends BaseActivity {
         if (positiveButton != null) {
             positiveButton.setTextColor(ContextCompat.getColor(this, R.color.button));
         }
+
         int length = userNameArray.length;
         if (length > 0 && length < 3) {
             new Thread(() -> {
@@ -527,6 +560,53 @@ public class MainActivity extends BaseActivity {
                 }
             }).start();
         }
+    }
+
+    private void updateCurrentAccountLogScopeText() {
+        if (currentAccountLogScope == null) {
+            return;
+        }
+        if (currentAlipayUserName == null || currentAlipayUserName.isEmpty()) {
+            currentAccountLogScope.setText(R.string.current_alipay_account);
+        } else {
+            currentAccountLogScope.setText(getString(R.string.current_alipay_account_named, currentAlipayUserName));
+        }
+    }
+
+    private void openSelectedLogFile(String logName) {
+        boolean useCurrentAccount = currentAccountLogScope != null && currentAccountLogScope.isChecked();
+        if (useCurrentAccount && (currentAlipayUserId == null || currentAlipayUserId.isEmpty())) {
+            ToastUtil.show(this, getString(R.string.current_alipay_account_unavailable));
+            return;
+        }
+        openLogFile(logName, useCurrentAccount ? currentAlipayUserId : null);
+    }
+
+    private void openLogFile(String logName, String userId) {
+        File logFile;
+        switch (logName) {
+            case "forest":
+                logFile = userId == null ? FileUtil.getForestLogFile() : FileUtil.getForestLogFile(userId);
+                break;
+            case "farm":
+                logFile = userId == null ? FileUtil.getFarmLogFile() : FileUtil.getFarmLogFile(userId);
+                break;
+            case "other":
+                logFile = userId == null ? FileUtil.getOtherLogFile() : FileUtil.getOtherLogFile(userId);
+                break;
+            case "risk":
+                logFile = userId == null ? FileUtil.getRiskLogFile() : FileUtil.getRiskLogFile(userId);
+                break;
+            case "record":
+                logFile = userId == null ? FileUtil.getRecordLogFile() : FileUtil.getRecordLogFile(userId);
+                break;
+            default:
+                throw new IllegalArgumentException("Unsupported log type: " + logName);
+        }
+        Intent intent = new Intent(this, HtmlViewerActivity.class);
+        intent.setData(Uri.fromFile(logFile));
+        intent.putExtra("canClear", true);
+        startActivity(intent);
     }
     
     private void goSettingActivity(int index) {

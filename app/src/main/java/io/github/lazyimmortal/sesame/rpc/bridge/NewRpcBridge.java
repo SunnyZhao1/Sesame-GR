@@ -7,6 +7,7 @@ import io.github.lazyimmortal.sesame.model.normal.base.BaseModel;
 import io.github.lazyimmortal.sesame.rpc.intervallimit.RpcIntervalLimit;
 import io.github.lazyimmortal.sesame.util.ClassUtil;
 import io.github.lazyimmortal.sesame.util.Log;
+import io.github.lazyimmortal.sesame.util.MessageUtil;
 import io.github.lazyimmortal.sesame.util.NotificationUtil;
 import io.github.lazyimmortal.sesame.util.RandomUtil;
 
@@ -138,7 +139,18 @@ public class NewRpcBridge implements RpcBridge {
                                             if (!(Boolean) XposedHelpers.callMethod(obj, "containsKey", "success")
                                                     && !(Boolean) XposedHelpers.callMethod(obj, "containsKey", "isSuccess")) {
                                                 rpcEntity.setError();
-                                                Log.error("new rpc response | id: " + rpcEntity.hashCode() + " | method: " + rpcEntity.getRequestMethod() + " args: " + rpcEntity.getRequestData() + " | data: " + rpcEntity.getResponseString());
+                                                boolean riskHandled = MessageUtil.handleRpcRiskFailure(
+                                                        rpcEntity.getRequestMethod(), rpcEntity.getRequestSource(),
+                                                        rpcEntity.getResponseString());
+                                                String error = "new rpc response | id: " + rpcEntity.hashCode()
+                                                        + " | method: " + rpcEntity.getRequestMethod()
+                                                        + " args: " + rpcEntity.getRequestData()
+                                                        + " | data: " + rpcEntity.getResponseString();
+                                                if (riskHandled) {
+                                                    Log.errorWithoutRiskMirror(error);
+                                                } else {
+                                                    Log.error(error);
+                                                }
                                             }
                                         } catch (Exception e) {
                                             rpcEntity.setError();

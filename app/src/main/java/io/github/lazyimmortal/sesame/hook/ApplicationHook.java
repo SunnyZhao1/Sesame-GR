@@ -47,6 +47,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import de.robv.android.xposed.IXposedHookLoadPackage;
+import de.robv.android.xposed.IXposedHookZygoteInit;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XC_MethodReplacement;
 import de.robv.android.xposed.XposedHelpers;
@@ -84,7 +85,7 @@ import io.github.lazyimmortal.sesame.util.TimeUtil;
 import io.github.lazyimmortal.sesame.util.idMap.UserIdMap;
 import lombok.Getter;
 
-public class ApplicationHook implements IXposedHookLoadPackage {
+public class ApplicationHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
 
     private static final String TAG = ApplicationHook.class.getSimpleName();
 
@@ -116,6 +117,14 @@ public class ApplicationHook implements IXposedHookLoadPackage {
     private static volatile boolean hooked = false;
 
     private static volatile boolean init = false;
+
+    private static final java.util.concurrent.atomic.AtomicBoolean recoveryInProgress =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+
+    private static volatile long lastServiceStartAttempt;
+
+    @Getter
+    private static String modulePath;
 
     private static volatile Calendar dayCalendar;
 
@@ -149,6 +158,11 @@ public class ApplicationHook implements IXposedHookLoadPackage {
 
     public static void setOffline(boolean offline) {
         ApplicationHook.offline = offline;
+    }
+
+    @Override
+    public void initZygote(StartupParam startupParam) {
+        modulePath = startupParam.modulePath;
     }
 
     @Override
@@ -218,6 +232,8 @@ public class ApplicationHook implements IXposedHookLoadPackage {
                     @Override
                     protected void afterHookedMethod(MethodHookParam param) {
                         Log.i(TAG, "Activity onResume");
+                        ensureHookReady((Activity) param.thisObject);
+                        EmbeddedSettingsEntry.attachTo((Activity) param.thisObject);
                         String targetUid = getUserId();
                         if (targetUid == null) {
                             Log.record("用户未登录");
@@ -275,7 +291,10 @@ public class ApplicationHook implements IXposedHookLoadPackage {
 
                         Log.i(TAG, "Service onCreate");
                         context = appService.getApplicationContext();
-                        System.load(LibraryUtil.getLibSesamePath(context));
+                        if (!LibraryUtil.loadSesameLibrary(context)) {
+                            Toast.show("芝麻粒原生库加载失败，请重新修补支付宝");
+                            return;
+                        }
                         service = appService;
                         mainHandler = new Handler(Looper.getMainLooper());
                         mainTask = BaseTask.newInstance("MAIN_TASK", new Runnable() {
@@ -383,6 +402,30 @@ public class ApplicationHook implements IXposedHookLoadPackage {
                 Log.printStackTrace(TAG, t);
             }
             try {
+                XposedHelpers.findAndHookMethod("android.app.Service", classLoader, "onStartCommand",
+                        Intent.class, int.class, int.class, new XC_MethodHook() {
+                            @Override
+                            protected void afterHookedMethod(MethodHookParam param) {
+                                Service startedService = (Service) param.thisObject;
+                                if (!ClassUtil.CURRENT_USING_SERVICE.equals(startedService.getClass().getCanonicalName())) {
+                                    return;
+                                }
+                                Intent intent = (Intent) param.args[0];
+                                if (intent == null
+                                        || !"com.eg.android.AlipayGphone.sesame.wakeup".equals(intent.getAction())) {
+                                    return;
+                                }
+                                service = startedService;
+                                context = startedService.getApplicationContext();
+                                executeWakeupRecovery();
+                            }
+                        });
+                Log.i(TAG, "hook service onStartCommand successfully");
+            } catch (Throwable t) {
+                Log.i(TAG, "hook service onStartCommand err:");
+                Log.printStackTrace(TAG, t);
+            }
+            try {
                 XposedHelpers.findAndHookMethod("android.app.Service", classLoader, "onDestroy", new XC_MethodHook() {
                     @Override
                     protected void afterHookedMethod(MethodHookParam param) {
@@ -393,9 +436,11 @@ public class ApplicationHook implements IXposedHookLoadPackage {
                         Log.record("支付宝前台服务被销毁");
                         NotificationUtil.updateStatusText("支付宝前台服务被销毁");
                         destroyHandler(true);
+                        init = false;
+                        ApplicationHook.service = null;
                         FriendWatch.unload();
                         Statistics.unload();
-                        restartByBroadcast();
+                        ensureRuntimeServiceStarted(context);
                     }
                 });
             } catch (Throwable t) {
@@ -576,7 +621,7 @@ public class ApplicationHook implements IXposedHookLoadPackage {
         try {
             unsetWakenAtTimeAlarm();
             try {
-                PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, new Intent("com.eg.android.AlipayGphone.sesame.execute"), getPendingIntentFlag());
+                PendingIntent pendingIntent = createWakeupPendingIntent(0);
                 Calendar calendar = Calendar.getInstance();
                 calendar.add(Calendar.DAY_OF_MONTH, 1);
                 calendar.set(Calendar.HOUR_OF_DAY, 0);
@@ -594,15 +639,16 @@ public class ApplicationHook implements IXposedHookLoadPackage {
             List<String> wakenAtTimeList = BaseModel.getWakenAtTimeList().getValue();
             if (wakenAtTimeList != null && !wakenAtTimeList.isEmpty()) {
                 Calendar nowCalendar = Calendar.getInstance();
-                for (int i = 1, len = wakenAtTimeList.size(); i < len; i++) {
+                for (int i = 0, len = wakenAtTimeList.size(); i < len; i++) {
                     try {
                         String wakenAtTime = wakenAtTimeList.get(i);
                         Calendar wakenAtTimeCalendar = TimeUtil.getTodayCalendarByTimeStr(wakenAtTime);
                         if (wakenAtTimeCalendar != null) {
                             if (wakenAtTimeCalendar.compareTo(nowCalendar) > 0) {
-                                PendingIntent wakenAtTimePendingIntent = PendingIntent.getBroadcast(context, i, new Intent("com.eg.android.AlipayGphone.sesame.execute"), getPendingIntentFlag());
+                                int requestCode = i + 1;
+                                PendingIntent wakenAtTimePendingIntent = createWakeupPendingIntent(requestCode);
                                 if (setAlarmTask(wakenAtTimeCalendar.getTimeInMillis(), wakenAtTimePendingIntent)) {
-                                    String wakenAtTimeKey = i + "|" + wakenAtTime;
+                                    String wakenAtTimeKey = requestCode + "|" + wakenAtTime;
                                     wakenAtTimeAlarmMap.put(wakenAtTimeKey, wakenAtTimePendingIntent);
                                     Log.record("设置定时唤醒:" + wakenAtTimeKey);
                                 }
@@ -651,7 +697,10 @@ public class ApplicationHook implements IXposedHookLoadPackage {
     }
 
     @SuppressLint("WakelockTimeout")
-    private synchronized Boolean initHandler(Boolean force) {
+    private static synchronized Boolean initHandler(Boolean force) {
+        if (force) {
+            init = false;
+        }
         if (service == null) {
             return false;
         }
@@ -780,9 +829,11 @@ public class ApplicationHook implements IXposedHookLoadPackage {
                 Toast.show("芝麻粒加载成功");
             }
             offline = false;
+            init = true;
             execHandler();
             return true;
         } catch (Throwable th) {
+            init = false;
             Log.i(TAG, "startHandler err:");
             Log.printStackTrace(TAG, th);
             Toast.show("芝麻粒加载失败");
@@ -836,11 +887,20 @@ public class ApplicationHook implements IXposedHookLoadPackage {
     }
 
     private static void execHandler() {
-        mainTask.startTask(false);
+        if (mainTask != null) {
+            mainTask.startTask(false);
+        }
     }
 
     private static void execDelayedHandler(long delayMillis) {
-        mainHandler.postDelayed(() -> mainTask.startTask(false), delayMillis);
+        if (mainHandler == null || mainTask == null) {
+            return;
+        }
+        mainHandler.postDelayed(() -> {
+            if (init && mainTask != null) {
+                mainTask.startTask(false);
+            }
+        }, delayMillis);
         try {
             NotificationUtil.updateNextExecText(System.currentTimeMillis() + delayMillis);
         } catch (Exception e) {
@@ -849,7 +909,9 @@ public class ApplicationHook implements IXposedHookLoadPackage {
     }
 
     private static void stopHandler() {
-        mainTask.stopTask();
+        if (mainTask != null) {
+            mainTask.stopTask();
+        }
         ModelTask.stopAllTask();
     }
 
@@ -1009,6 +1071,76 @@ public class ApplicationHook implements IXposedHookLoadPackage {
         }
     }
 
+    private static PendingIntent createWakeupPendingIntent(int requestCode) {
+        Intent intent = new Intent("com.eg.android.AlipayGphone.sesame.wakeup");
+        intent.setClassName(ClassUtil.PACKAGE_NAME, ClassUtil.CURRENT_USING_SERVICE);
+        intent.putExtra("requestCode", requestCode);
+        return PendingIntent.getService(context, requestCode, intent, getPendingIntentFlag());
+    }
+
+    public static void ensureHookReady(Activity activity) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+            return;
+        }
+        context = activity.getApplicationContext();
+        if (service == null) {
+            ensureRuntimeServiceStarted(context);
+            return;
+        }
+        if (init || !recoveryInProgress.compareAndSet(false, true)) {
+            return;
+        }
+        new Thread(() -> {
+            try {
+                if (initHandler(true)) {
+                    Log.record("芝麻粒自恢复加载成功");
+                } else {
+                    Log.record("芝麻粒自恢复加载未完成，等待下次页面恢复");
+                }
+            } catch (Throwable t) {
+                Log.printStackTrace(TAG, t);
+            } finally {
+                recoveryInProgress.set(false);
+            }
+        }, "Sesame-Self-Recovery").start();
+    }
+
+    private static void ensureRuntimeServiceStarted(Context targetContext) {
+        if (targetContext == null || service != null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now - lastServiceStartAttempt < 10_000) {
+            return;
+        }
+        lastServiceStartAttempt = now;
+        try {
+            Intent serviceIntent = new Intent("com.eg.android.AlipayGphone.sesame.wakeup");
+            serviceIntent.setClassName(ClassUtil.PACKAGE_NAME, ClassUtil.CURRENT_USING_SERVICE);
+            targetContext.startService(serviceIntent);
+            Log.i(TAG, "已请求启动支付宝运行服务");
+        } catch (Throwable t) {
+            Log.i(TAG, "启动支付宝运行服务失败:");
+            Log.printStackTrace(TAG, t);
+        }
+    }
+
+    private static void executeWakeupRecovery() {
+        if (!recoveryInProgress.compareAndSet(false, true)) {
+            return;
+        }
+        new Thread(() -> {
+            try {
+                boolean success = init ? initHandler(false) : initHandler(true);
+                Log.record(success ? "定时唤醒执行成功" : "定时唤醒执行未完成");
+            } catch (Throwable t) {
+                Log.printStackTrace(TAG, t);
+            } finally {
+                recoveryInProgress.set(false);
+            }
+        }, "Sesame-Alarm-Recovery").start();
+    }
+
     public static Object getMicroApplicationContext() {
         if (microApplicationContextObject == null) {
             return microApplicationContextObject = XposedHelpers.callMethod(XposedHelpers.callStaticMethod(XposedHelpers.findClass("com.alipay.mobile.framework.AlipayApplication", classLoader), "getInstance"), "getMicroApplicationContext");
@@ -1110,7 +1242,14 @@ public class ApplicationHook implements IXposedHookLoadPackage {
                         break;
                     case "com.eg.android.AlipayGphone.sesame.status":
                         try {
-                            context.sendBroadcast(new Intent("io.github.lazyimmortal.sesame.status"));
+                            String currentUserId = getUserId();
+                            if (StringUtil.isEmpty(currentUserId)) {
+                                currentUserId = UserIdMap.getCurrentUid();
+                            }
+                            Intent statusIntent = new Intent("io.github.lazyimmortal.sesame.status");
+                            statusIntent.putExtra("userId", currentUserId);
+                            statusIntent.putExtra("userName", UserIdMap.getShowName(currentUserId));
+                            context.sendBroadcast(statusIntent);
                         } catch (Throwable th) {
                             Log.i(TAG, "sesame sendBroadcast status err:");
                             Log.printStackTrace(TAG, th);
@@ -1183,8 +1322,9 @@ public class ApplicationHook implements IXposedHookLoadPackage {
 
     // 滑块验证hook注册
     private void initSimplePageManager() {
+        enableWindowMonitoring(classLoader);
+        addHandler("com.alipay.mobile.quinox.LauncherActivity", new EmbeddedSettingsEntry());
         if (shouldEnableSimplePageManager()) {
-            enableWindowMonitoring(classLoader);
             addHandler("com.alipay.mobile.nebulax.xriver.activity.XRiverActivity", new Captcha1Handler());
             addHandler("com.eg.android.AlipayGphone.AlipayLogin", new Captcha2Handler());
         }
